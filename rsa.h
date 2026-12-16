@@ -10,7 +10,7 @@ Description : RSA加密头文件
 #include <stdint.h>
 
 // RSA key lengths
-#define RSA_MAX_MODULUS_BITS                2048
+#include "rsa_config.h"
 #define RSA_MAX_MODULUS_LEN                 ((RSA_MAX_MODULUS_BITS + 7) / 8)
 #define RSA_MAX_PRIME_BITS                  ((RSA_MAX_MODULUS_BITS + 1) / 2)
 #define RSA_MAX_PRIME_LEN                   ((RSA_MAX_PRIME_BITS + 7) / 8)

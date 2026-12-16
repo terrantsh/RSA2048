@@ -30,8 +30,9 @@ int rsa_public_encrypt(uint8_t *out, uint32_t *out_len, uint8_t *in, uint32_t in
     uint8_t byte, pkcs_block[RSA_MAX_MODULUS_LEN];
     uint32_t i, modulus_len;
 
+    if (pk->bits != RSA_MAX_MODULUS_BITS) return ERR_WRONG_LEN;
     modulus_len = (pk->bits + 7) / 8;
-    if(in_len + 11 > modulus_len) {
+    if(in_len > modulus_len - 11) {
         return ERR_WRONG_LEN;
     }
 
@@ -62,6 +63,7 @@ int rsa_public_decrypt(uint8_t *out, uint32_t *out_len, uint8_t *in, uint32_t in
     uint8_t pkcs_block[RSA_MAX_MODULUS_LEN];
     uint32_t i, modulus_len, pkcs_block_len;
 
+    if (pk->bits != RSA_MAX_MODULUS_BITS) return ERR_WRONG_LEN;
     modulus_len = (pk->bits + 7) / 8;
     if(in_len > modulus_len)
         return ERR_WRONG_LEN;
@@ -101,8 +103,9 @@ int rsa_private_encrypt(uint8_t *out, uint32_t *out_len, uint8_t *in, uint32_t i
     uint8_t pkcs_block[RSA_MAX_MODULUS_LEN];
     uint32_t i, modulus_len;
 
+    if (sk->bits != RSA_MAX_MODULUS_BITS) return ERR_WRONG_LEN;
     modulus_len = (sk->bits + 7) / 8;
-    if(in_len + 11 > modulus_len)
+    if(in_len > modulus_len - 11)
         return ERR_WRONG_LEN;
 
     pkcs_block[0] = 0;
@@ -129,6 +132,7 @@ int rsa_private_decrypt(uint8_t *out, uint32_t *out_len, uint8_t *in, uint32_t i
     uint8_t pkcs_block[RSA_MAX_MODULUS_LEN];
     uint32_t i, modulus_len, pkcs_block_len;
 
+    if (sk->bits != RSA_MAX_MODULUS_BITS) return ERR_WRONG_LEN;
     modulus_len = (sk->bits + 7) / 8;
     if(in_len > modulus_len)
         return ERR_WRONG_LEN;
@@ -216,10 +220,12 @@ static int private_block_operation(uint8_t *out, uint32_t *out_len, uint8_t *in,
     bn_assign_zero(mq, ndigits);
     bn_mod_exp(mq, cq, dq, pdigits, q, pdigits);
 
-    if(bn_cmp(mp, mq, pdigits) >= 0) {
-        bn_sub(t, mp, mq, pdigits);
+    // Compute (mp - mq) mod p even when q > p. Keep mq for recombination.
+    bn_mod(cp, mq, pdigits, p, pdigits);
+    if(bn_cmp(mp, cp, pdigits) >= 0) {
+        bn_sub(t, mp, cp, pdigits);
     } else {
-        bn_sub(t, mq, mp, pdigits);
+        bn_sub(t, cp, mp, pdigits);
         bn_sub(t, p, t, pdigits);
     }
 
