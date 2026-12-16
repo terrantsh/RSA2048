@@ -17,17 +17,16 @@ Description : 实现了RSA2048加密解密的各项功能，并能够进行最�
  * include rsa.c/bignum.c/rsa.h/bignum.h/keys.h
  */
 static int RSA2048(void){
-    int ret;
     rsa_pk_t pk = {0};
     rsa_sk_t sk = {0};
     uint8_t output[256];
 
     // message to encrypt
-    uint8_t input [256] = { 0x21,0x55,0x53,0x53,0x53,0x53};
+    uint8_t input[] = {0x21, 0x55, 0x00, 0x53, 0x53, 0x53};
 
     unsigned char msg [256];
     uint32_t outputLen, msg_len;
-    uint8_t  inputLen;
+    const uint32_t inputLen = sizeof(input);
 
     // copy keys.h message about public key and private key to the flash RAM
     pk.bits = KEY_M_BITS;
@@ -43,21 +42,21 @@ static int RSA2048(void){
     memcpy(&sk.prime_exponent2 [RSA_MAX_PRIME_LEN - sizeof(key_e2)],  key_e2, sizeof(key_e2));
     memcpy(&sk.coefficient     [RSA_MAX_PRIME_LEN - sizeof(key_c) ],  key_c,  sizeof(key_c ));
 
-    inputLen = strlen((const char*)input);
+    if (rsa_public_encrypt(output, &outputLen, input, inputLen, &pk) != 0 ||
+        rsa_private_decrypt(msg, &msg_len, output, outputLen, &sk) != 0 ||
+        msg_len != inputLen || memcmp(msg, input, inputLen) != 0) {
+        fprintf(stderr, "public key encryption round trip failed\n");
+        return EXIT_FAILURE;
+    }
 
-    // public key encrypt
-    rsa_public_encrypt(output, &outputLen, input, inputLen, &pk);
+    if (rsa_private_encrypt(output, &outputLen, input, inputLen, &sk) != 0 ||
+        rsa_public_decrypt(msg, &msg_len, output, outputLen, &pk) != 0 ||
+        msg_len != inputLen || memcmp(msg, input, inputLen) != 0) {
+        fprintf(stderr, "private key encryption round trip failed\n");
+        return EXIT_FAILURE;
+    }
 
-    // private key decrypt
-    rsa_private_decrypt(msg, &msg_len, output, outputLen, &sk);
-
-    // private key encrypt
-    rsa_private_encrypt(output, &outputLen, input, inputLen, &sk);
-
-    // public key decrypted
-    rsa_public_decrypt(msg, &msg_len, output, outputLen, &pk);
-
-    return 0;
+    return EXIT_SUCCESS;
 }
 /* RSA2048 function ended */
 
@@ -66,7 +65,7 @@ int main(int argc, char const *argv[])
     clock_t start, finish;
     double  duration;
     start = clock();    // init start time
-    RSA2048();
+    if (RSA2048() != EXIT_SUCCESS) return EXIT_FAILURE;
     finish = clock();   // print end time
     duration = (double)(finish - start) / CLOCKS_PER_SEC;   // print encrypt and decrypt time
     printf( "%f seconds\n", duration );
