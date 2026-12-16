@@ -8,12 +8,13 @@ Description :
 #define __BIGNUM_H__
 
 #include <stdint.h>
+#include "rsa_config.h"
 
 typedef uint64_t dbn_t;
 typedef uint32_t bn_t;
 
 #define BN_DIGIT_BITS               32      // For uint32_t
-#define BN_MAX_DIGITS               65      // RSA_MAX_MODULUS_LEN + 1
+#define BN_MAX_DIGITS ((RSA_MAX_MODULUS_BITS / BN_DIGIT_BITS) + 1)
 
 #define BN_MAX_DIGIT                0xFFFFFFFF
 

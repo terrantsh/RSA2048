@@ -2,7 +2,7 @@
 Filename    : main.c
 Author      : Terrantsh (tanshanhe@foxmail.com)
 Date        : 2018-9-22 18:18:54
-Description : 实现了RSA2048加密解密的各项功能，并能够进行最大256位的加密操作
+Description : RSA binary round-trip example
 *****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -13,18 +13,18 @@ Description : 实现了RSA2048加密解密的各项功能，并能够进行最�
 #include "keys.h"
 
 /*
- * RSA2048 encrypt and decrypt
+ * rsa_demo encrypt and decrypt
  * include rsa.c/bignum.c/rsa.h/bignum.h/keys.h
  */
-static int RSA2048(void){
+static int rsa_demo(void){
     rsa_pk_t pk = {0};
     rsa_sk_t sk = {0};
-    uint8_t output[256];
+    uint8_t output[RSA_MAX_MODULUS_LEN];
 
     // message to encrypt
     uint8_t input[] = {0x21, 0x55, 0x00, 0x53, 0x53, 0x53};
 
-    unsigned char msg [256];
+    unsigned char msg [RSA_MAX_MODULUS_LEN];
     uint32_t outputLen, msg_len;
     const uint32_t inputLen = sizeof(input);
 
@@ -58,16 +58,16 @@ static int RSA2048(void){
 
     return EXIT_SUCCESS;
 }
-/* RSA2048 function ended */
+/* rsa_demo function ended */
 
 int main(int argc, char const *argv[])
 {
     clock_t start, finish;
     double  duration;
     start = clock();    // init start time
-    if (RSA2048() != EXIT_SUCCESS) return EXIT_FAILURE;
+    if (rsa_demo() != EXIT_SUCCESS) return EXIT_FAILURE;
     finish = clock();   // print end time
     duration = (double)(finish - start) / CLOCKS_PER_SEC;   // print encrypt and decrypt time
-    printf( "%f seconds\n", duration );
+    printf("RSA-%d: %f seconds\n", KEY_M_BITS, duration);
     return 0;
 }
